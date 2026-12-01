@@ -31,6 +31,7 @@ Hazırlayan: [Robotik Web](https://robotikweb.com.tr), Shopify Partner.
 | `snippets/minimum-siparis-tutari.liquid` + `assets/minimum-siparis.js` | Sepet toplamı belirlediğiniz en az sipariş tutarının altındaysa "Ödemeye geçmek için 37,50 TL daha ürün ekleyin" uyarısı ve ilerleme çubuğu; tutar tamamlanana kadar "Ödeme" butonu ödemeye geçirmez |
 | `snippets/satici-bilgileri.liquid` | Alt bilginin altında unvan, MERSİS no, vergi dairesi/no, adres, telefon, e-posta, KEP adresi ve ETBİS karekodunu gösteren sade satıcı bilgileri (künye) bloğu; isterseniz tıklanınca açılır |
 | `snippets/garanti-bilgisi.liquid` | Ürün sayfasında garanti süresi, garanti veren, menşei, üretici ve ithalatçı bilgilerini ürünün meta alanlarından okuyup "Etiket: değer" listesi olarak gösterir; boş satırlar gizlenir, isterseniz tıklanınca açılır |
+| `snippets/adet-indirimi-tablosu.liquid` + `assets/adet-indirimi.js` | Ürün sayfasında "3–5 adet %5, 6 ve üzeri %10" gibi toplu alım kademelerini seçili varyantın birim fiyatlarıyla gösteren tablo; adet kutusundaki sayıya uyan satır vurgulanır. Kademeleri siz girersiniz, indirimi Shopify'daki otomatik indiriminiz uygular |
 
 ## Kurulum
 
@@ -301,6 +302,17 @@ Müşteri "İstemiyorum" veya "Hediye paketi yapılsın" seçer; ikincisinde ist
 ```
 
 Yalnızca değeri girilmiş satırlar gösterilir; hiçbir satır dolu değilse müşteriye bir şey görünmez, tema düzenleyicide size aranan meta alan anahtarlarını listeleyen bir uyarı çıkar. Satırları ve etiketleri `alanlar` ile ("Etiket: namespace.anahtar; ..." biçiminde) tamamen değiştirebilir, `ek_alanlar` ile yenilerini ekleyebilirsiniz. `varsayilanlar` ile verdiğiniz değer, o meta alanı boş olan tüm ürünlerde gösterilir; snippet'in kendi varsayılan değeri yoktur. Süreyi birimiyle yazın ("2 yıl", "24 ay"). Bilgiler ürün düzeyindedir, tüm varyantlarda aynı görünür. `garanti-bilgisi-yok` etiketli ürünlerde ve hediye kartlarında kutu çıkmaz. Snippet hiçbir süre, firma veya yasal ifade içermez: gösterdiğiniz bilgiler garanti belgenizle, ürün etiketiyle ve mesafeli satış sözleşmenizle aynı olmalıdır; hangi ürünlerde hangi bilgileri göstermeniz gerektiğini hukuk danışmanınızla kontrol edin. JavaScript kullanmaz.
+
+### Adet indirimi (toplu alım) tablosu
+
+Ürün sayfasında adet kutusunun veya "Sepete ekle" butonunun altına:
+
+```liquid
+{% render 'adet-indirimi-tablosu', urun: product, kademeler: '3:5; 6:10; 12:15' %}
+{% render 'adet-indirimi-tablosu', urun: product, kademeler: '2:5; 5:7,5', baslik: 'Çoklu alımda indirim' %}
+```
+
+Kademeler "en az adet:yüzde" biçiminde, `;` ile ayrılarak yazılır; örnekteki adetler ve oranlar gerçek değildir. Ürüne özel kademe için **Ayarlar > Meta alanlar ve meta nesneler > Ürünler** bölümünde `custom.adet_indirimi` (Tek satırlık metin) tanımı oluşturup değeri ürünün meta alanına girin; dolu olduğunda parametrenin yerine geçer. Adetler ve yüzdeler artan sırada olmalı; biçimi tutmayan bir kademe varsa tablo müşteriye hiç gösterilmez, tema düzenleyicide size hatalı kısım yazılır. Birim fiyat seçili varyantın fiyatından hesaplanır ve varyant değişince güncellenir; adet kutusundaki sayıya uyan satır vurgulanır. **Snippet indirim uygulamaz:** **İndirimler** bölümünde aynı kademelerle otomatik indirim(ler) tanımlayın ve bir deneme siparişiyle ödeme adımındaki tutarın tabloyla uyuştuğunu kontrol edin. `adet-indirimi-yok` etiketli ürünlerde ve hediye kartlarında tablo çıkmaz.
 
 ## Türkiye için Shopify kontrol listesi
 

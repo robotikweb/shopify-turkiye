@@ -1,0 +1,238 @@
+{%- comment -%}
+  Adet indirimi (toplu alım) tablosu (ürün sayfası)
+  https://github.com/robotikweb/shopify-turkiye · MIT
+
+  Amaç: Ürün sayfasında "3–5 adet %5 · 6 ve üzeri %10" gibi kademeli adet indirimlerini, seçili
+  varyantın fiyatından hesaplanan birim fiyatlarla küçük bir tablo olarak gösterir. Müşteri varyant
+  değiştirince fiyatlar yenilenir; adet kutusundaki sayıya uyan satır vurgulanır. Uygulama gerektirmez.
+
+  Kullanım (ürün sayfasında, adet kutusunun veya "Sepete ekle" butonunun altına):
+    {% render 'adet-indirimi-tablosu', urun: product, kademeler: '3:5; 6:10; 12:15' %}
+    {% render 'adet-indirimi-tablosu', urun: product %}   (yalnızca meta alanı dolu ürünlerde görünür)
+    {% render 'adet-indirimi-tablosu', urun: product, kademeler: '2:5; 5:7,5', baslik: 'Çoklu alımda indirim' %}
+
+  Kademe biçimi: "en az adet:indirim yüzdesi", kademeler ";" veya alt satırla ayrılır.
+    Örnek: 3:5; 6:10; 12:15  →  3–5 adet %5, 6–11 adet %10, 12 ve üzeri %15
+  - Adetler 2 veya daha büyük tam sayı olmalı ve artan sırada yazılmalı.
+  - Yüzdeler 0'dan büyük, 100'den küçük olmalı ve adetle birlikte artmalı. En fazla bir ondalık
+    hane yazılabilir (7,5 veya 7.5). "%" işareti yazılabilir.
+  - En fazla 10 kademe. Biçimi tutmayan bir kademe varsa tablo HİÇ gösterilmez (yanlış fiyat
+    göstermemek için); tema düzenleyicide size neyin hatalı olduğu yazılır.
+  Bu ÖRNEKTEKİ ADETLER VE ORANLAR GERÇEK DEĞİLDİR; kendi kampanyanızı siz girin.
+
+  Kademelerin alındığı yer (ilk dolu olan kullanılır):
+    1. Ürün meta alanı custom.adet_indirimi (Tek satırlık metin) — ürüne özel kademeler için.
+       (Tanım: Ayarlar > Meta alanlar ve meta nesneler > Ürünler; değer: ürün sayfasının altındaki
+       meta alanlar bölümü.)
+    2. kademeler parametresi — tüm ürünler için ortak kademeler.
+  İkisi de boşsa tablo görünmez; snippet varsayılan bir kademe veya oran içermez.
+
+  Parametreler:
+  urun         : (isteğe bağlı) ürün nesnesi. Verilmezse sayfanın product nesnesi kullanılır.
+  kademeler    : (isteğe bağlı) yukarıdaki biçimde kademe metni.
+  baslik       : (isteğe bağlı) tablonun başlığı. Varsayılan "Toplu alım indirimi".
+  haric_etiket : (isteğe bağlı) bu etiketi taşıyan ürünlerde tablo gösterilmez. Varsayılan "adet-indirimi-yok".
+  adet_secici  : (isteğe bağlı) adet kutusunun CSS seçicisi. Varsayılan 'input[name="quantity"]'
+                 (Dawn ve türevleri). Adet kutusu bulunamazsa yalnızca satır vurgusu çalışmaz.
+  vurgu        : (isteğe bağlı) seçili adete uyan satırın arka plan rengi. Varsayılan #eaf5ef.
+  not_metni    : (isteğe bağlı) tablonun altındaki not. Varsayılan "Birim fiyatlar bilgi amaçlıdır;
+                 kesin tutar ödeme adımında gösterilir." false verilirse gösterilmez.
+
+  Notlar:
+  - Bu snippet İNDİRİM UYGULAMAZ, yalnızca gösterir. İndirimin sepette/ödemede uygulanması için
+    Shopify yönetici panelindeki İndirimler bölümünde aynı kademelerle otomatik indirim(ler)
+    tanımlamanız gerekir. Shopify'daki koşulların (ör. adetlerin ürün başına mı, uygun ürünlerin
+    toplamı üzerinden mi sayıldığı, indirimlerin birleşip birleşmediği) tablodaki anlatımla
+    uyuştuğunu bir deneme siparişiyle ödeme adımında kontrol edin; uyuşmayan bir tablo müşteriyi
+    yanıltır. Kampanya bittiğinde meta alanı veya parametreyi de güncelleyin.
+  - Birim fiyat = varyant fiyatı × (100 − yüzde) / 100, kuruşa yuvarlanır. Shopify indirimi satır
+    toplamına uyguladığı için ödeme adımındaki toplam birkaç kuruş farklı olabilir.
+  - Fiyatlar müşterinin gezdiği para biriminde, mağazanızın para biçimiyle (money filtresi) yazılır.
+  - Çok varyantlı ürünlerde varyant değişince fiyatlar güncellenir; snippet sepete ekleme formundaki
+    name="id" alanını izler (Dawn ve türevlerinde bu alan varyant değişince güncellenir).
+  - Hediye kartlarında ve fiyatı 0 olan ürünlerde tablo çıkmaz.
+  - Gerekli dosya: assets/adet-indirimi.js
+{%- endcomment -%}
+{%- liquid
+  assign urun = urun | default: product
+  assign baslik = baslik | default: 'Toplu alım indirimi'
+  assign haric_etiket = haric_etiket | default: 'adet-indirimi-yok' | strip
+  assign adet_secici = adet_secici | default: 'input[name="quantity"]'
+  assign vurgu = vurgu | default: '#eaf5ef'
+  assign not_goster = true
+  if not_metni == false
+    assign not_goster = false
+  endif
+  assign not_metni = not_metni | default: 'Birim fiyatlar bilgi amaçlıdır; kesin tutar ödeme adımında gösterilir.'
+
+  assign kaynak = ''
+  if urun != blank
+    assign kaynak = urun.metafields.custom.adet_indirimi.value | default: ''
+  endif
+  if kaynak == blank
+    assign kaynak = kademeler | default: ''
+  endif
+  assign kaynak = kaynak | append: ''
+
+  assign secili = urun.selected_or_first_available_variant
+  assign fiyat = secili.price | default: 0
+
+  assign goster = true
+  if urun == blank or urun.gift_card? or kaynak == blank or fiyat <= 0
+    assign goster = false
+  elsif haric_etiket != blank and urun.tags contains haric_etiket
+    assign goster = false
+  endif
+
+  assign hata = ''
+  assign sinirlar = ''
+  assign yuzdeler = ''
+  assign sayi = 0
+  if goster
+    assign parcalar = kaynak | newline_to_br | strip_newlines | replace: '<br />', ';' | replace: '<br>', ';' | split: ';'
+    assign onceki_adet = 1
+    assign onceki_y10 = 0
+    for parca in parcalar
+      assign p = parca | remove: ' ' | remove: '%' | strip
+      if p == blank
+        continue
+      endif
+      assign ikili = p | split: ':'
+      if ikili.size != 2
+        assign hata = p | append: ' — "adet:yüzde" biçiminde olmalı'
+        break
+      endif
+      assign adet_str = ikili[0]
+      assign y_str = ikili[1] | replace: ',', '.'
+      assign adet_kalan = adet_str | remove: '0' | remove: '1' | remove: '2' | remove: '3' | remove: '4' | remove: '5' | remove: '6' | remove: '7' | remove: '8' | remove: '9'
+      assign y_kalan = y_str | remove: '0' | remove: '1' | remove: '2' | remove: '3' | remove: '4' | remove: '5' | remove: '6' | remove: '7' | remove: '8' | remove: '9' | remove: '.'
+      assign y_nokta = y_str | split: '.'
+      assign y_ilk = y_str | slice: 0
+      assign y_son = y_str | slice: -1
+      if adet_str == blank or adet_kalan != '' or y_str == blank or y_kalan != '' or y_ilk == '.' or y_son == '.'
+        assign hata = p | append: ' — adet tam sayı, yüzde sayı olmalı'
+        break
+      endif
+      if y_nokta.size > 2
+        assign hata = p | append: ' — yüzdede tek ondalık ayırıcı olmalı'
+        break
+      endif
+      if y_nokta.size == 2 and y_nokta[1].size > 1
+        assign hata = p | append: ' — yüzdede en fazla bir ondalık hane yazılabilir'
+        break
+      endif
+      assign adet = adet_str | plus: 0
+      assign y10 = y_str | times: 10 | round
+      if adet < 2
+        assign hata = p | append: ' — en az adet 2 veya daha büyük olmalı'
+        break
+      endif
+      if adet <= onceki_adet and sayi > 0
+        assign hata = p | append: ' — adetler artan sırada yazılmalı'
+        break
+      endif
+      if y10 <= 0 or y10 >= 1000
+        assign hata = p | append: ' — yüzde 0 ile 100 arasında olmalı'
+        break
+      endif
+      if y10 <= onceki_y10
+        assign hata = p | append: ' — yüzdeler adetle birlikte artmalı'
+        break
+      endif
+      assign sayi = sayi | plus: 1
+      if sayi > 10
+        assign hata = 'En fazla 10 kademe yazılabilir'
+        break
+      endif
+      assign sinirlar = sinirlar | append: adet | append: ','
+      assign yuzdeler = yuzdeler | append: y10 | append: ','
+      assign onceki_adet = adet
+      assign onceki_y10 = y10
+    endfor
+    if hata == blank and sayi == 0
+      assign hata = 'Geçerli bir kademe bulunamadı'
+    endif
+  endif
+
+  assign sinir_dizi = sinirlar | split: ','
+  assign yuzde_dizi = yuzdeler | split: ','
+  assign sinir_metni = sinirlar | remove_last: ','
+-%}
+{%- if goster and hata == blank -%}
+  {%- liquid
+    assign ilk_sinir = sinir_dizi[0] | plus: 0
+    assign ilk_ust = ilk_sinir | minus: 1
+  -%}
+  <div class="adet-indirimi" data-adet-indirimi
+    data-secili="{{ secili.id }}"
+    data-sinirlar="{{ sinir_metni }}"
+    data-adet-secici="{{ adet_secici | escape }}"
+    data-vurgu="{{ vurgu | escape }}"
+    style="margin: 1rem 0; padding: .75rem 1rem; border: 1px solid rgba(0,0,0,.12); border-radius: 8px;">
+    <table style="width: 100%; border-collapse: collapse; font-size: .9em; line-height: 1.35;">
+      <caption style="text-align: left; font-weight: 600; padding-bottom: .4rem;">{{ baslik | escape }}</caption>
+      <thead>
+        <tr style="font-size: .85em; opacity: .7;">
+          <th scope="col" style="text-align: left; font-weight: 500; padding: 0 .5rem .25rem;">Adet</th>
+          <th scope="col" style="text-align: left; font-weight: 500; padding: 0 .5rem .25rem;">İndirim</th>
+          <th scope="col" style="text-align: right; font-weight: 500; padding: 0 .5rem .25rem;">Birim fiyat</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr data-adet-satir>
+          <td style="padding: .4rem .5rem; border-top: 1px solid rgba(0,0,0,.08);">{% if ilk_ust == 1 %}1 adet{% else %}1–{{ ilk_ust }} adet{% endif %}</td>
+          <td style="padding: .4rem .5rem; border-top: 1px solid rgba(0,0,0,.08); opacity: .6;">—</td>
+          <td data-adet-fiyat style="padding: .4rem .5rem; border-top: 1px solid rgba(0,0,0,.08); text-align: right; white-space: nowrap;">{{ fiyat | money | strip_html }}</td>
+        </tr>
+        {%- for s in sinir_dizi -%}
+          {%- liquid
+            assign alt = s | plus: 0
+            assign y10 = yuzde_dizi[forloop.index0] | plus: 0
+            assign tam = y10 | divided_by: 10
+            assign ondalik = y10 | modulo: 10
+            assign carpan = 1000 | minus: y10
+            assign birim = fiyat | times: carpan | plus: 500 | divided_by: 1000
+            if forloop.last
+              assign aralik = alt | append: ' adet ve üzeri'
+            else
+              assign sonraki = sinir_dizi[forloop.index] | plus: 0
+              assign ust = sonraki | minus: 1
+              if ust == alt
+                assign aralik = alt | append: ' adet'
+              else
+                assign aralik = alt | append: '–' | append: ust | append: ' adet'
+              endif
+            endif
+          -%}
+        <tr data-adet-satir>
+          <td style="padding: .4rem .5rem; border-top: 1px solid rgba(0,0,0,.08);">{{ aralik }}</td>
+          <td style="padding: .4rem .5rem; border-top: 1px solid rgba(0,0,0,.08);">%{{ tam }}{% if ondalik > 0 %},{{ ondalik }}{% endif %}</td>
+          <td data-adet-fiyat style="padding: .4rem .5rem; border-top: 1px solid rgba(0,0,0,.08); text-align: right; white-space: nowrap; font-weight: 600;">{{ birim | money | strip_html }}</td>
+        </tr>
+        {%- endfor -%}
+      </tbody>
+    </table>
+    {%- if not_goster and not_metni != blank -%}
+      <p style="margin: .5rem 0 0; font-size: .8em; opacity: .7;">{{ not_metni | escape }}</p>
+    {%- endif -%}
+    <script type="application/json" data-adet-indirimi-varyantlar>
+      {
+        {%- for v in urun.variants -%}
+          {%- assign v_fiyat = v.price | default: 0 -%}
+          "{{ v.id }}": [{{ v_fiyat | money | strip_html | json }}
+          {%- for s in sinir_dizi -%}
+            {%- liquid
+              assign y10 = yuzde_dizi[forloop.index0] | plus: 0
+              assign carpan = 1000 | minus: y10
+              assign v_birim = v_fiyat | times: carpan | plus: 500 | divided_by: 1000
+            -%}
+            ,{{ v_birim | money | strip_html | json }}
+          {%- endfor -%}]{% unless forloop.last %},{% endunless %}
+        {%- endfor -%}
+      }
+    </script>
+  </div>
+  <script src="{{ 'adet-indirimi.js' | asset_url }}" defer></script>
+{%- elsif request.design_mode and urun != blank and kaynak != blank and hata != blank -%}
+<p style="margin: .5rem 0; padding: .5rem .75rem; border: 1px dashed #c00; color: #c00; font-size: .85em;">adet-indirimi-tablosu: Kademeler okunamadığı için tablo gösterilmiyor. Sorunlu kısım: {{ hata | escape }}. Biçim: <code>3:5; 6:10; 12:15</code> (en az adet:yüzde). Bu uyarı yalnızca tema düzenleyicide görünür.</p>
+{%- endif -%}
