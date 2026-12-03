@@ -1,0 +1,132 @@
+{%- comment -%}
+  Kampanya geri sayımı (ürün sayfası, ana sayfa veya sayfanın üstünde bant)
+  https://github.com/robotikweb/shopify-turkiye · MIT
+
+  Amaç: Sizin belirlediğiniz kampanya bitiş zamanına kalan süreyi "2 gün 05:12:09" biçiminde, saniye
+  saniye gösterir. Kampanya başlamadan önce görünmez, bitince kendiliğinden gizlenir (veya sizin
+  yazdığınız "kampanya sona erdi" metnini gösterir). Süre ziyaretçiye göre sıfırlanmaz; herkes aynı
+  bitiş anını görür.
+
+  Kullanım: assets/kampanya-geri-sayim.js dosyasını da yükleyin. Ürün sayfasında fiyatın veya
+  "Sepete ekle" butonunun yakınına (ya da ürün şablonuna bir "Özel Liquid" bloğu olarak):
+    {% render 'kampanya-geri-sayim', bitis: '2026-12-31 23:59', metin: 'Yılbaşı indirimi bitimine' %}
+
+  Diğer örnekler:
+    {% render 'kampanya-geri-sayim', bitis: '2026-12-31 23:59', urun: product, etiket: 'yilbasi' %}
+    {% render 'kampanya-geri-sayim', bitis: '2026-12-31', baslangic: '2026-12-20 10:00', stil: 'bant', baglanti: '/collections/yilbasi', baglanti_metni: 'Ürünleri gör' %}
+    {% render 'kampanya-geri-sayim', bitis: '2026-12-31 23:59', bitti_metni: 'Kampanya sona erdi.', arka_plan: '#7a1f1f' %}
+
+  Parametreler:
+  bitis          : Kampanyanın bitiş zamanı, Türkiye saatiyle 'YYYY-AA-GG SS:DD' biçiminde
+                   (ör. '2026-12-31 23:59'). Yalnızca tarih verilirse ('2026-12-31') o günün sonu (23:59:59)
+                   kabul edilir. Zorunludur; verilmez veya okunamazsa ziyaretçiye hiçbir şey gösterilmez,
+                   yalnızca tema düzenleyicide size bir uyarı çıkar.
+  baslangic      : (isteğe bağlı) Kutunun görünmeye başlayacağı zaman, aynı biçimde. Yalnızca tarih
+                   verilirse o günün başı (00:00) kabul edilir. Verilmezse kutu hemen görünür.
+  metin          : (isteğe bağlı) Sayacın önündeki yazı. Varsayılan "Kampanyanın bitmesine kalan süre".
+  bitti_metni    : (isteğe bağlı) Süre dolduğunda sayacın yerine gösterilecek yazı. Verilmezse süre
+                   dolunca kutu tamamen gizlenir.
+  baglanti       : (isteğe bağlı) Kampanya sayfanızın veya koleksiyonunuzun adresi (ör. '/collections/yilbasi').
+  baglanti_metni : (isteğe bağlı) Bağlantı yazısı. Varsayılan "İncele".
+  urun           : (isteğe bağlı) Ürün sayfasında product, ürün kartında card_product. etiket ile birlikte
+                   kullanılır.
+  etiket         : (isteğe bağlı) Verilirse kutu yalnızca bu etikete sahip ürünlerde gösterilir
+                   (ör. 'yilbasi'). urun verilmeden kullanılırsa kutu gösterilmez.
+  stil           : (isteğe bağlı) 'kutu' (varsayılan; içerik içinde kutu) veya 'bant' (tam genişlikte,
+                   ortalanmış şerit; ör. layout/theme.liquid içinde üst bilginin altına).
+  arka_plan      : (isteğe bağlı) Arka plan rengi. Varsayılan '#1f2421'.
+  yazi_rengi     : (isteğe bağlı) Yazı rengi. Varsayılan '#ffffff'.
+
+  Notlar:
+  - Snippet hiçbir tarih, indirim oranı veya kampanya içermez; bitiş zamanını ve yazıları siz verirsiniz.
+    Geri sayımın gösterdiği bitiş zamanı, kampanyanızın gerçek bitiş zamanıyla (indirim kodunun veya
+    otomatik indirimin bitişi, karşılaştırma fiyatlarını geri aldığınız an) aynı olmalıdır. Süre dolduktan
+    sonra yeniden başlayan veya ziyaretçiye göre sıfırlanan sayaçlar yanıltıcı sayılabilir; bu snippet
+    bunu yapmaz, kampanyayı uzatırsanız bitis değerini de güncelleyin. İndirim duyurularına ilişkin
+    mevzuata uyum sizin sorumluluğunuzdadır.
+  - Snippet indirimi başlatmaz veya bitirmez: İndirimler bölümündeki indiriminizin başlangıç/bitiş
+    tarihlerini ayrıca ayarlayın.
+  - Zaman her zaman Türkiye saatiyle (UTC+3) yorumlanır; ziyaretçi başka bir ülkede olsa da aynı ana
+    sayılır. Sayaç ziyaretçinin cihaz saatine göre çalışır; cihaz saati yanlışsa kalan süre de o kadar
+    farklı görünür.
+  - Kutu varsayılan olarak gizli gelir ve JavaScript ile açılır; JavaScript çalışmazsa hiç görünmez.
+    Sayfa açıkken süre dolarsa kutu kendiliğinden gizlenir veya bitti_metni'ne geçer.
+  - Ekran okuyucular her saniyeyi okumaz; kalan süre "2 gün 5 saat 12 dakika" biçiminde etiketlenir.
+  - Aynı sayfada birden fazla sayaç kullanılabilir. Uygulama gerektirmez.
+{%- endcomment -%}
+{%- liquid
+  assign goster = true
+  if etiket != blank
+    if urun == blank
+      assign goster = false
+    elsif urun.tags contains etiket
+      assign goster = true
+    else
+      assign goster = false
+    endif
+  endif
+
+  assign bitis = bitis | default: '' | append: '' | strip
+  assign baslangic = baslangic | default: '' | append: '' | strip
+  assign metin = metin | default: 'Kampanyanın bitmesine kalan süre'
+  assign baglanti_metni = baglanti_metni | default: 'İncele'
+  assign arka_plan = arka_plan | default: '#1f2421'
+  assign yazi_rengi = yazi_rengi | default: '#ffffff'
+  assign bant = false
+  if stil == 'bant'
+    assign bant = true
+  endif
+-%}
+{%- if goster -%}
+  <style>
+    .geri-sayim { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem 1rem;
+      margin: 12px 0; padding: 12px 16px; border-radius: 8px; font-size: 15px; line-height: 1.4; text-align: center; }
+    .geri-sayim[hidden], .geri-sayim [hidden] { display: none !important; }
+    .geri-sayim--bant { margin: 0; border-radius: 0; padding: 10px 16px; }
+    .geri-sayim__metin { margin: 0; font-weight: 600; }
+    .geri-sayim__sayac { display: inline-flex; align-items: flex-start; gap: 6px; font-variant-numeric: tabular-nums; }
+    .geri-sayim__birim { display: inline-flex; flex-direction: column; align-items: center; min-width: 44px;
+      padding: 4px 6px; border-radius: 6px; background: rgba(255,255,255,.14); }
+    .geri-sayim__sayi { font-size: 20px; font-weight: 700; line-height: 1.2; }
+    .geri-sayim__etiket { font-size: 11px; opacity: .85; }
+    .geri-sayim__baglanti { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+    .geri-sayim__baglanti:focus-visible { outline: 3px solid #e8b04a; outline-offset: 2px; }
+    .geri-sayim__uyari { flex-basis: 100%; margin: 0; padding: 6px 8px; border-radius: 4px; background: #fff3cd;
+      color: #5c4400; font-size: 13px; }
+    @media (max-width: 749px) {
+      .geri-sayim { font-size: 14px; }
+      .geri-sayim__birim { min-width: 38px; }
+      .geri-sayim__sayi { font-size: 17px; }
+    }
+  </style>
+  <div class="geri-sayim{% if bant %} geri-sayim--bant{% endif %}" data-geri-sayim
+       data-bitis="{{ bitis | escape }}" data-baslangic="{{ baslangic | escape }}"
+       style="background: {{ arka_plan | escape }}; color: {{ yazi_rengi | escape }};"
+       {%- unless request.design_mode %} hidden{% endunless %}>
+    <div data-geri-sayim-govde hidden style="display: contents;">
+      <p class="geri-sayim__metin">{{ metin | escape }}</p>
+      <span class="geri-sayim__sayac" role="timer" data-geri-sayim-sayac>
+        <span class="geri-sayim__birim" data-gs-gun-kutu aria-hidden="true"><span class="geri-sayim__sayi" data-gs="gun">0</span><span class="geri-sayim__etiket">gün</span></span>
+        <span class="geri-sayim__birim" aria-hidden="true"><span class="geri-sayim__sayi" data-gs="saat">00</span><span class="geri-sayim__etiket">saat</span></span>
+        <span class="geri-sayim__birim" aria-hidden="true"><span class="geri-sayim__sayi" data-gs="dakika">00</span><span class="geri-sayim__etiket">dakika</span></span>
+        <span class="geri-sayim__birim" aria-hidden="true"><span class="geri-sayim__sayi" data-gs="saniye">00</span><span class="geri-sayim__etiket">saniye</span></span>
+      </span>
+      {%- if baglanti != blank %}
+        <a class="geri-sayim__baglanti" href="{{ baglanti | escape }}">{{ baglanti_metni | escape }}</a>
+      {%- endif %}
+    </div>
+    {%- if bitti_metni != blank %}
+      <p class="geri-sayim__metin" data-geri-sayim-bitti hidden>{{ bitti_metni | escape }}</p>
+    {%- endif %}
+    {%- if request.design_mode %}
+      <p class="geri-sayim__uyari" data-geri-sayim-uyari{% if bitis != blank %} hidden{% endif %}>
+        Tema düzenleyici uyarısı: bitis verilmedi. Biçim: 2026-12-31 23:59 (Türkiye saati). (Bu uyarıyı yalnızca siz görürsünüz.)
+      </p>
+    {%- endif %}
+  </div>
+  <script src="{{ 'kampanya-geri-sayim.js' | asset_url }}" defer></script>
+{%- elsif request.design_mode and urun == blank -%}
+  <p style="margin: 12px 0; padding: 6px 8px; border-radius: 4px; background: #fff3cd; color: #5c4400; font-size: 13px;">
+    Tema düzenleyici uyarısı: etiket verildi ama urun verilmedi; kampanya geri sayımı gösterilmiyor. (Bu uyarıyı yalnızca siz görürsünüz.)
+  </p>
+{%- endif -%}

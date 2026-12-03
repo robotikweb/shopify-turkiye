@@ -32,6 +32,7 @@ Hazırlayan: [Robotik Web](https://robotikweb.com.tr), Shopify Partner.
 | `snippets/satici-bilgileri.liquid` | Alt bilginin altında unvan, MERSİS no, vergi dairesi/no, adres, telefon, e-posta, KEP adresi ve ETBİS karekodunu gösteren sade satıcı bilgileri (künye) bloğu; isterseniz tıklanınca açılır |
 | `snippets/garanti-bilgisi.liquid` | Ürün sayfasında garanti süresi, garanti veren, menşei, üretici ve ithalatçı bilgilerini ürünün meta alanlarından okuyup "Etiket: değer" listesi olarak gösterir; boş satırlar gizlenir, isterseniz tıklanınca açılır |
 | `snippets/adet-indirimi-tablosu.liquid` + `assets/adet-indirimi.js` | Ürün sayfasında "3–5 adet %5, 6 ve üzeri %10" gibi toplu alım kademelerini seçili varyantın birim fiyatlarıyla gösteren tablo; adet kutusundaki sayıya uyan satır vurgulanır. Kademeleri siz girersiniz, indirimi Shopify'daki otomatik indiriminiz uygular |
+| `snippets/kampanya-geri-sayim.liquid` + `assets/kampanya-geri-sayim.js` | Sizin verdiğiniz kampanya bitiş zamanına kalan süreyi "2 gün 05:12:09" biçiminde saniye saniye gösteren kutu veya bant; başlamadan önce görünmez, bitince gizlenir. Süre ziyaretçiye göre sıfırlanmaz |
 
 ## Kurulum
 
@@ -313,6 +314,18 @@ Yalnızca değeri girilmiş satırlar gösterilir; hiçbir satır dolu değilse 
 ```
 
 Kademeler "en az adet:yüzde" biçiminde, `;` ile ayrılarak yazılır; örnekteki adetler ve oranlar gerçek değildir. Ürüne özel kademe için **Ayarlar > Meta alanlar ve meta nesneler > Ürünler** bölümünde `custom.adet_indirimi` (Tek satırlık metin) tanımı oluşturup değeri ürünün meta alanına girin; dolu olduğunda parametrenin yerine geçer. Adetler ve yüzdeler artan sırada olmalı; biçimi tutmayan bir kademe varsa tablo müşteriye hiç gösterilmez, tema düzenleyicide size hatalı kısım yazılır. Birim fiyat seçili varyantın fiyatından hesaplanır ve varyant değişince güncellenir; adet kutusundaki sayıya uyan satır vurgulanır. **Snippet indirim uygulamaz:** **İndirimler** bölümünde aynı kademelerle otomatik indirim(ler) tanımlayın ve bir deneme siparişiyle ödeme adımındaki tutarın tabloyla uyuştuğunu kontrol edin. `adet-indirimi-yok` etiketli ürünlerde ve hediye kartlarında tablo çıkmaz.
+
+### Kampanya geri sayımı
+
+`assets/kampanya-geri-sayim.js` dosyasını da yükleyin. Ürün sayfasında fiyatın veya "Sepete ekle" butonunun yakınına (ya da ürün şablonuna bir "Özel Liquid" bloğu olarak); tüm sitede şerit olarak göstermek için `layout/theme.liquid` içinde `{% sections 'header-group' %}` satırının hemen altına `stil: 'bant'` ile:
+
+```liquid
+{% render 'kampanya-geri-sayim', bitis: '2026-12-31 23:59', metin: 'Yılbaşı indirimi bitimine' %}
+{% render 'kampanya-geri-sayim', bitis: '2026-12-31 23:59', urun: product, etiket: 'yilbasi' %}
+{% render 'kampanya-geri-sayim', bitis: '2026-12-31', baslangic: '2026-12-20 10:00', stil: 'bant', baglanti: '/collections/yilbasi', baglanti_metni: 'Ürünleri gör' %}
+```
+
+`bitis` zorunludur ve Türkiye saatiyle (UTC+3) `YYYY-AA-GG SS:DD` biçiminde yazılır; yalnızca tarih verilirse o günün sonu kabul edilir. Örnekteki tarihler yalnızca biçim örneğidir. `baslangic` verilirse kutu o zamana kadar görünmez. Süre dolunca kutu gizlenir; `bitti_metni` verirseniz onun yerine o yazı gösterilir. `etiket` ile kutu yalnızca o etiketi taşıyan ürünlerde çıkar. Renkleri `arka_plan` ve `yazi_rengi` ile değiştirebilirsiniz. Tarih okunamıyorsa, kampanya başlamamışsa veya bitmişse tema düzenleyicide yalnızca size uyarı çıkar. Sayaç ziyaretçinin cihaz saatiyle çalışır. **Snippet indirimi başlatmaz veya bitirmez:** **İndirimler** bölümündeki indiriminizin tarihlerini ayrıca ayarlayın. Geri sayımdaki bitiş anı kampanyanızın gerçek bitişiyle aynı olmalıdır; kampanyayı uzatırsanız `bitis` değerini de güncelleyin. Süresi dolunca kendini yeniden başlatan sayaçlar yanıltıcı sayılabilir; bu snippet bunu yapmaz. İndirim duyurularına ilişkin mevzuata uyum sizin sorumluluğunuzdadır.
 
 ## Türkiye için Shopify kontrol listesi
 
