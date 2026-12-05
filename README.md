@@ -33,6 +33,7 @@ Hazırlayan: [Robotik Web](https://robotikweb.com.tr), Shopify Partner.
 | `snippets/garanti-bilgisi.liquid` | Ürün sayfasında garanti süresi, garanti veren, menşei, üretici ve ithalatçı bilgilerini ürünün meta alanlarından okuyup "Etiket: değer" listesi olarak gösterir; boş satırlar gizlenir, isterseniz tıklanınca açılır |
 | `snippets/adet-indirimi-tablosu.liquid` + `assets/adet-indirimi.js` | Ürün sayfasında "3–5 adet %5, 6 ve üzeri %10" gibi toplu alım kademelerini seçili varyantın birim fiyatlarıyla gösteren tablo; adet kutusundaki sayıya uyan satır vurgulanır. Kademeleri siz girersiniz, indirimi Shopify'daki otomatik indiriminiz uygular |
 | `snippets/kampanya-geri-sayim.liquid` + `assets/kampanya-geri-sayim.js` | Sizin verdiğiniz kampanya bitiş zamanına kalan süreyi "2 gün 05:12:09" biçiminde saniye saniye gösteren kutu veya bant; başlamadan önce görünmez, bitince gizlenir. Süre ziyaretçiye göre sıfırlanmaz |
+| `snippets/urun-paylasim.liquid` + `assets/urun-paylasim.js` | Ürün sayfasında WhatsApp, Facebook, X, Pinterest, Telegram, LinkedIn ve e-postayla paylaşım butonları ile "Bağlantıyı kopyala"; telefonda cihazın kendi paylaşım menüsünü açar, seçili varyantı bağlantıya ekler. Takip kodu eklemez |
 
 ## Kurulum
 
@@ -326,6 +327,18 @@ Kademeler "en az adet:yüzde" biçiminde, `;` ile ayrılarak yazılır; örnekte
 ```
 
 `bitis` zorunludur ve Türkiye saatiyle (UTC+3) `YYYY-AA-GG SS:DD` biçiminde yazılır; yalnızca tarih verilirse o günün sonu kabul edilir. Örnekteki tarihler yalnızca biçim örneğidir. `baslangic` verilirse kutu o zamana kadar görünmez. Süre dolunca kutu gizlenir; `bitti_metni` verirseniz onun yerine o yazı gösterilir. `etiket` ile kutu yalnızca o etiketi taşıyan ürünlerde çıkar. Renkleri `arka_plan` ve `yazi_rengi` ile değiştirebilirsiniz. Tarih okunamıyorsa, kampanya başlamamışsa veya bitmişse tema düzenleyicide yalnızca size uyarı çıkar. Sayaç ziyaretçinin cihaz saatiyle çalışır. **Snippet indirimi başlatmaz veya bitirmez:** **İndirimler** bölümündeki indiriminizin tarihlerini ayrıca ayarlayın. Geri sayımdaki bitiş anı kampanyanızın gerçek bitişiyle aynı olmalıdır; kampanyayı uzatırsanız `bitis` değerini de güncelleyin. Süresi dolunca kendini yeniden başlatan sayaçlar yanıltıcı sayılabilir; bu snippet bunu yapmaz. İndirim duyurularına ilişkin mevzuata uyum sizin sorumluluğunuzdadır.
+
+### Ürün paylaşım butonları
+
+`assets/urun-paylasim.js` dosyasını da yükleyin. Ürün sayfasında "Sepete ekle" butonunun altına (ya da ürün şablonuna bir "Özel Liquid" bloğu olarak):
+
+```liquid
+{% render 'urun-paylasim', urun: product %}
+{% render 'urun-paylasim', urun: product, aglar: 'whatsapp,telegram,kopyala', etiket: 'Arkadaşına gönder:' %}
+{% render 'urun-paylasim', urun: product, metin: 'Şu ürüne bir bak:', yerel_paylasim: false %}
+```
+
+Butonlar `aglar` ile verdiğiniz sırayla çıkar; seçenekler `whatsapp`, `facebook`, `x`, `pinterest`, `telegram`, `linkedin`, `eposta` ve `kopyala`. Telefonda tarayıcı destekliyorsa ek bir "Paylaş" butonu cihazın kendi paylaşım menüsünü açar (`yerel_paylasim: false` ile kapatılır). Ürün sayfasında müşteri bir renk veya beden seçtiyse paylaşılan bağlantıya o varyant eklenir. `urun` verilmeden blog yazısında veya bir sayfada kullanılırsa o sayfanın adresi ve başlığı paylaşılır. Snippet hiçbir ağa kendiliğinden veri göndermez ve takip kodu eklemez; Facebook, X ve LinkedIn önizlemesindeki görsel ve açıklama temanızın sosyal paylaşım ayarlarından gelir.
 
 ## Türkiye için Shopify kontrol listesi
 

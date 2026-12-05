@@ -1,0 +1,140 @@
+{%- comment -%}
+  Ürün paylaşım butonları (ürün sayfası, blog yazısı veya herhangi bir sayfa)
+  https://github.com/robotikweb/shopify-turkiye · MIT
+
+  Amaç: Müşterinin ürünü tek tıkla WhatsApp, Facebook, X, Pinterest, Telegram veya e-postayla
+  paylaşmasını ya da bağlantıyı kopyalamasını sağlar. Telefonda (tarayıcı destekliyorsa) cihazın
+  kendi paylaşım menüsünü açan bir "Paylaş" butonu da çıkar. Ürün sayfasında seçili varyant
+  bağlantıya eklenir; arkadaşınız aynı renk/bedeni görür.
+
+  Kullanım: assets/urun-paylasim.js dosyasını da yükleyin. Ürün sayfasında "Sepete ekle"
+  butonunun altına (ya da ürün şablonuna bir "Özel Liquid" bloğu olarak):
+    {% render 'urun-paylasim', urun: product %}
+
+  Diğer örnekler:
+    {% render 'urun-paylasim', urun: product, aglar: 'whatsapp,kopyala', etiket: 'Arkadaşına gönder:' %}
+    {% render 'urun-paylasim', urun: product, metin: 'Şu ürüne bir bak:', yerel_paylasim: false %}
+    {% render 'urun-paylasim' %}   (blog yazısı veya sayfada: o sayfanın bağlantısını ve başlığını paylaşır)
+
+  Parametreler:
+  urun           : (isteğe bağlı) Ürün sayfasında product. Verilmezse bulunulan sayfanın asıl adresi
+                   (canonical_url) ve başlığı paylaşılır.
+  aglar          : (isteğe bağlı) Gösterilecek butonlar, virgülle ve sırasıyla. Seçenekler: whatsapp,
+                   facebook, x, pinterest, telegram, linkedin, eposta, kopyala.
+                   Varsayılan 'whatsapp,facebook,x,pinterest,eposta,kopyala'.
+  metin          : (isteğe bağlı) Paylaşım metninin başına eklenecek yazı (ör. 'Şu ürüne bir bak:').
+                   Varsayılan yalnızca ürün veya sayfa adıdır.
+  etiket         : (isteğe bağlı) Butonların önündeki yazı. Varsayılan "Paylaş:".
+  etiket_goster  : (isteğe bağlı) false verilirse önündeki yazı gizlenir.
+  yerel_paylasim : (isteğe bağlı) false verilirse telefondaki "Paylaş" (cihaz menüsü) butonu gösterilmez.
+
+  Notlar:
+  - Uygulama gerektirmez; paylaşım sitelerinin herkese açık paylaşım adreslerini kullanır. Hiçbir
+    ağa kendiliğinden veri göndermez, takip kodu eklemez; yalnızca ziyaretçi butona tıklarsa ilgili
+    sitenin paylaşım sayfası yeni sekmede açılır.
+  - Facebook, X ve LinkedIn önizlemesinde görünen görsel ve açıklama, temanızın og: etiketlerinden
+    (Online Mağaza > Tercihler > Sosyal paylaşım görseli ve ürünün SEO alanları) gelir; bu snippet
+    onları değiştirmez.
+  - JavaScript kapalıysa butonlar yine çalışır (varyant eklenmeden); "Bağlantıyı kopyala" ve
+    "Paylaş" butonları JavaScript ister.
+  - Paylaşım sitelerinin adresleri zamanla değişebilir; bir buton çalışmazsa aglar listesinden
+    çıkarabilirsiniz.
+{%- endcomment -%}
+{%- liquid
+  assign secili_aglar = aglar | default: 'whatsapp,facebook,x,pinterest,eposta,kopyala' | remove: ' ' | downcase | split: ','
+  assign etiket_yazisi = etiket | default: 'Paylaş:'
+
+  assign paylasim_adresi = ''
+  assign paylasim_basligi = ''
+  assign paylasim_gorseli = ''
+  assign tutamak = ''
+  if urun != blank and urun.handle != blank
+    assign paylasim_adresi = shop.url | append: '/products/' | append: urun.handle
+    assign paylasim_basligi = urun.title
+    assign tutamak = urun.handle
+    if urun.featured_image
+      assign paylasim_gorseli = urun.featured_image | image_url: width: 1200
+    endif
+  else
+    assign paylasim_adresi = canonical_url
+    assign paylasim_basligi = page_title
+    if page_image
+      assign paylasim_gorseli = page_image | image_url: width: 1200
+    endif
+  endif
+  if paylasim_gorseli != blank
+    assign ilk_iki = paylasim_gorseli | slice: 0, 2
+    if ilk_iki == '//'
+      assign paylasim_gorseli = 'https:' | append: paylasim_gorseli
+    endif
+  endif
+
+  if metin != blank
+    assign paylasim_basligi = metin | append: ' ' | append: paylasim_basligi
+  endif
+  assign paylasim_basligi = paylasim_basligi | strip_html | strip
+
+  assign u = paylasim_adresi | url_encode
+  assign b = paylasim_basligi | url_encode | replace: '+', '%20'
+  assign bu = paylasim_basligi | append: ' ' | append: paylasim_adresi | url_encode | replace: '+', '%20'
+  assign g = paylasim_gorseli | url_encode
+-%}
+{%- if paylasim_adresi != blank -%}
+<div class="urun-paylasim" data-urun-paylasim
+     data-paylasim-adres="{{ paylasim_adresi | escape }}"
+     data-paylasim-baslik="{{ paylasim_basligi | escape }}"
+     data-paylasim-gorsel="{{ paylasim_gorseli | escape }}"
+     data-paylasim-tutamak="{{ tutamak | escape }}"
+     style="display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; margin:1rem 0; font-size:1.3rem;">
+  {%- unless etiket_goster == false -%}
+    <span class="urun-paylasim__etiket" style="font-weight:600;">{{ etiket_yazisi | escape }}</span>
+  {%- endunless -%}
+  {%- unless yerel_paylasim == false -%}
+    <button type="button" class="urun-paylasim__dugme" data-paylasim-yerel hidden
+            style="padding:.4rem .9rem; border:1px solid currentColor; border-radius:999px; background:none; color:inherit; font:inherit; cursor:pointer;">Paylaş</button>
+  {%- endunless -%}
+  {%- for ag in secili_aglar -%}
+    {%- liquid
+      assign ad = ''
+      assign hedef = ''
+      case ag
+        when 'whatsapp'
+          assign ad = 'WhatsApp'
+          assign hedef = 'https://wa.me/?text=' | append: bu
+        when 'facebook'
+          assign ad = 'Facebook'
+          assign hedef = 'https://www.facebook.com/sharer/sharer.php?u=' | append: u
+        when 'x'
+          assign ad = 'X'
+          assign hedef = 'https://x.com/intent/tweet?url=' | append: u | append: '&text=' | append: b
+        when 'pinterest'
+          assign ad = 'Pinterest'
+          assign hedef = 'https://www.pinterest.com/pin/create/button/?url=' | append: u | append: '&description=' | append: b
+          if paylasim_gorseli != blank
+            assign hedef = hedef | append: '&media=' | append: g
+          endif
+        when 'telegram'
+          assign ad = 'Telegram'
+          assign hedef = 'https://t.me/share/url?url=' | append: u | append: '&text=' | append: b
+        when 'linkedin'
+          assign ad = 'LinkedIn'
+          assign hedef = 'https://www.linkedin.com/sharing/share-offsite/?url=' | append: u
+        when 'eposta'
+          assign ad = 'E-posta'
+          assign hedef = 'mailto:?subject=' | append: b | append: '&body=' | append: bu
+      endcase
+    -%}
+    {%- if ag == 'kopyala' -%}
+      <button type="button" class="urun-paylasim__dugme" data-paylasim-kopyala data-tamam="Kopyalandı" data-hata="Kopyalanamadı"
+              style="padding:.4rem .9rem; border:1px solid currentColor; border-radius:999px; background:none; color:inherit; font:inherit; cursor:pointer;">Bağlantıyı kopyala</button>
+    {%- elsif hedef != blank -%}
+      <a class="urun-paylasim__dugme" data-paylasim-ag="{{ ag }}" href="{{ hedef | escape }}"
+         {% unless ag == 'eposta' %} target="_blank" rel="noopener noreferrer"{% endunless %}
+         aria-label="{{ ad }} ile paylaş"
+         style="padding:.4rem .9rem; border:1px solid currentColor; border-radius:999px; color:inherit; text-decoration:none;">{{ ad }}</a>
+    {%- endif -%}
+  {%- endfor -%}
+  <span class="visually-hidden" data-paylasim-durum aria-live="polite" style="position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0);"></span>
+</div>
+<script src="{{ 'urun-paylasim.js' | asset_url }}" defer></script>
+{%- endif -%}
